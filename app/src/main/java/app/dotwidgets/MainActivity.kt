@@ -12,7 +12,9 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.provider.Settings
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -33,7 +35,8 @@ import kotlin.concurrent.thread
 /** Add widgets, give access, and connect services. */
 class MainActivity : Activity() {
     private lateinit var t: Tone; private lateinit var s: Store; private lateinit var page: LinearLayout; private lateinit var scroll: ScrollView
-    private val marks = HashMap<Section, View>(); private val face by lazy { Render.font(this) }
+    /** Typed but not saved yet, so leaving to copy a key loses nothing. */
+    private val drafts = HashMap<String, String>(); private val marks = HashMap<Section, View>(); private val face by lazy { Render.font(this) }
     private fun Int.dp() = (this * resources.displayMetrics.density).toInt()
 
     override fun onCreate(b: Bundle?) {
@@ -66,9 +69,10 @@ class MainActivity : Activity() {
     }
     private fun LinearLayout.field(label: String, now: String, hint: String = "", secret: Boolean = false, lines: Int = 1): EditText {
         addView(words(label, 13f, t.m))
-        val e = EditText(context).apply { setText(now); this.hint = hint; textSize = 15f; typeface = face; setTextColor(t.f); setHintTextColor(t.m); background = shape(t.k, 14); setPadding(14.dp(), 12.dp(), 14.dp(), 12.dp()); contentDescription = label
+        val e = EditText(context).apply { setText(drafts[label] ?: now); this.hint = hint; textSize = 15f; typeface = face; setTextColor(t.f); setHintTextColor(t.m); background = shape(t.k, 14); setPadding(14.dp(), 12.dp(), 14.dp(), 12.dp()); contentDescription = label
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or (if (secret && lines == 1) InputType.TYPE_TEXT_VARIATION_PASSWORD else 0) or (if (lines > 1) InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0)
             typeface = face; maxLines = lines; minimumHeight = 48.dp(); minHeight = 48.dp(); if (secret) importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO }
+        e.addTextChangedListener(object : TextWatcher { override fun afterTextChanged(x: Editable) { drafts[label] = x.toString() }; override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}; override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {} })
         addView(e, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = 4.dp(); bottomMargin = 12.dp() }); return e
     }
     private fun LinearLayout.access(name: String, why: String, ok: Boolean, f: () -> Unit) = addView(LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, 6.dp(), 0, 6.dp())
@@ -78,9 +82,10 @@ class MainActivity : Activity() {
         addView(words(name + ": " + when { why == Trouble.SETUP -> "not connected"; why != null -> why.text.lowercase(); else -> "updated " + Parse.ago(Instant.ofEpochMilli(s.readAt(x)), Instant.now()).lowercase() }, 13f, if (why == Trouble.REFUSED || why == Trouble.OFFLINE) t.r else t.m)) }
     private fun LinearLayout.save(vararg l: Source, f: () -> String?) = addView(button("Save") {
         val bad = f(); if (bad != null) return@button say(bad)
-        say("Saved. Checking now"); val c = applicationContext; Timing.start(c)
+        forgetDrafts(); say("Saved. Checking now"); val c = applicationContext; Timing.start(c)
         thread { Net.refresh(c, l.toList(), true); Render.update(c); runOnUiThread { if (!isDestroyed) rebuild() } }
     }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = 8.dp() })
+    private fun LinearLayout.forgetDrafts() { for (i in 0 until childCount) (getChildAt(i) as? EditText)?.let { drafts.remove(it.contentDescription.toString()) } }
     /** A secret already saved is never shown again; leaving the box empty keeps it. */
     private fun LinearLayout.secret(label: String, k: String, lines: Int = 1) = field(label, "", if (s.hasSecret(k)) "Saved. Type to replace" else "", true, lines)
     private fun keep(k: String, e: EditText) { e.text.toString().trim().takeIf { it.isNotEmpty() }?.let { s.putSecret(k, it) } }
@@ -100,7 +105,7 @@ class MainActivity : Activity() {
             val city = field("City", s.str("city"), "For example, Prague"); state(Source.WEATHER)
             addView(button("Save") { val q = city.text.toString().trim(); if (q.isEmpty()) return@button say("Type a city first"); val c = applicationContext
                 thread { val hit = try { Net.findCity(q) } catch (e: Exception) { return@thread say("No connection. Try again") } ?: return@thread say("No city called $q")
-                    s.p.edit().putString("city", hit.first).putString("lat", "${hit.second}").putString("lon", "${hit.third}").apply(); s.forget(Source.WEATHER); Net.refresh(c, listOf(Source.WEATHER), true); Timing.start(c); runOnUiThread { if (!isDestroyed) rebuild() } }
+                    s.p.edit().putString("city", hit.first).putString("lat", "${hit.second}").putString("lon", "${hit.third}").apply(); s.forget(Source.WEATHER); runOnUiThread { drafts.remove("City") }; Net.refresh(c, listOf(Source.WEATHER), true); Timing.start(c); runOnUiThread { if (!isDestroyed) rebuild() } }
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = 8.dp() })
         }
         card("Lists", "", Section.LISTS) {

@@ -74,6 +74,13 @@ class FlowTest {
         }
     }
 
+    @Test fun leavingToCopyAKeyKeepsWhatWasTyped() {
+        val k = Robolectric.buildActivity(MainActivity::class.java).setup()
+        fun field(n: String): android.widget.EditText { val o = ArrayList<View>(); k.get().window.decorView.findViewsWithText(o, n, View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION); return o.filterIsInstance<android.widget.EditText>().single() }
+        field("Address").setText("shop.example"); k.pause().stop().restart().start().resume(); shadowOf(Looper.getMainLooper()).idle(); assertEquals("shop.example", field("Address").text.toString())
+        val o = ArrayList<View>(); (field("Address").parent as View).findViewsWithText(o, "Save", View.FIND_VIEWS_WITH_TEXT); o.single().performClick(); assertEquals("https://shop.example", s.str("site"))
+    }
+
     /** Talks to the real services that need no key: LIVE=1 gradle test */
     @Test fun live() {
         assumeTrue(System.getenv("LIVE") == "1"); s.put("site", "https://example.com"); s.put("lat", "50.08"); s.put("lon", "14.42"); s.put("city", "Prague")

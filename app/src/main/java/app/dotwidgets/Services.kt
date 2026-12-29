@@ -68,8 +68,12 @@ object Timing {
         c.getSystemService(AlarmManager::class.java).setWindow(AlarmManager.RTC, at, 10 * 60_000L, tick(c))
     }
     fun stop(c: Context) { c.getSystemService(JobScheduler::class.java).cancelAll(); c.getSystemService(AlarmManager::class.java).cancel(tick(c)) }
-    fun now(c: Context, s: Source) = c.getSystemService(JobScheduler::class.java).schedule(JobInfo.Builder(100 + s.ordinal, ComponentName(c, RefreshJob::class.java))
-        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setExpedited(true).setExtras(PersistableBundle().apply { putString("s", s.name) }).build())
+    fun now(c: Context, s: Source) {
+        val js = c.getSystemService(JobScheduler::class.java)
+        fun job(fast: Boolean) = JobInfo.Builder(100 + s.ordinal, ComponentName(c, RefreshJob::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setExpedited(fast).setExtras(PersistableBundle().apply { putString("s", s.name) }).build()
+        // Android allows only so many fast jobs a day; after that an ordinary one still gets there.
+        if (js.schedule(job(true)) != JobScheduler.RESULT_SUCCESS) js.schedule(job(false))
+    }
     private fun tick(c: Context) = PendingIntent.getBroadcast(c, 1, Intent(c, TapReceiver::class.java).setAction("tick"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 }
 
