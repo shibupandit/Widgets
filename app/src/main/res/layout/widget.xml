@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="ltr">
+    <ImageView android:id="@+id/face" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <TextClock android:id="@+id/dots1" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="left|top" android:fontFamily="@font/dots" android:includeFontPadding="false" android:maxLines="1" android:importantForAccessibility="no" android:visibility="gone" />
+    <TextClock android:id="@+id/dots2" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="left|top" android:fontFamily="@font/dots" android:includeFontPadding="false" android:maxLines="1" android:importantForAccessibility="no" android:visibility="gone" />
+    <TextClock android:id="@+id/text1" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="left|top" android:fontFamily="@font/host_grotesk" android:includeFontPadding="false" android:maxLines="1" android:importantForAccessibility="no" android:visibility="gone" />
+    <TextClock android:id="@+id/text2" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="left|top" android:fontFamily="@font/host_grotesk" android:includeFontPadding="false" android:maxLines="1" android:importantForAccessibility="no" android:visibility="gone" />
+    <FrameLayout android:id="@+id/hot1" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="left|top" android:background="@drawable/press" android:visibility="gone" />
+    <FrameLayout android:id="@+id/hot2" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="left|top" android:background="@drawable/press" android:visibility="gone" />
+    <FrameLayout android:id="@+id/hot3" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="left|top" android:background="@drawable/press" android:visibility="gone" />
+    <FrameLayout android:id="@+id/hot4" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="left|top" android:background="@drawable/press" android:visibility="gone" />
+</FrameLayout>
