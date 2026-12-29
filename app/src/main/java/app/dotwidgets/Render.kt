@@ -21,7 +21,6 @@ import kotlin.math.roundToInt
 /** Turns a widget plus its data into what the home screen shows. */
 object Render {
     private val HOTS = intArrayOf(R.id.hot1, R.id.hot2, R.id.hot3, R.id.hot4)
-    private val CLOCKS = intArrayOf(R.id.dots1, R.id.dots2, R.id.text1, R.id.text2)
 
     class Shot(val bitmap: Bitmap, val face: Face, val scale: Float)
 
@@ -58,15 +57,6 @@ object Render {
         shot.face.hots.forEachIndexed { i, h -> val id = HOTS[i]
             place(id, h.box.left, h.box.top, h.box.width(), h.box.height())
             v.setContentDescription(id, h.label); v.setOnClickPendingIntent(id, Actions.pending(c, h.action)) }
-        var dots = 0; var text = 2
-        for (k in shot.face.ticking) {
-            val id = CLOCKS[if (k.dots) dots++ else text++]; val wd = 240f
-            place(id, k.x - wd * k.align / 2, k.y, wd, if (k.dots) k.size else Face.lineHeight(k.size))
-            v.setTextViewTextSize(id, dp, k.size * s)
-            v.setInt(id, "setGravity", intArrayOf(android.view.Gravity.LEFT, android.view.Gravity.CENTER_HORIZONTAL, android.view.Gravity.RIGHT)[k.align] or android.view.Gravity.CENTER_VERTICAL)
-            v.setCharSequence(id, "setFormat24Hour", k.f24); v.setCharSequence(id, "setFormat12Hour", k.f12)
-            v.setColorInt(id, "setTextColor", if (k.muted) day.m else day.f, if (k.muted) night.m else night.f)
-        }
         return v
     }
 

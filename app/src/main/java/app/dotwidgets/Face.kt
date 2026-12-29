@@ -21,15 +21,11 @@ class Tone(val s: Int, val f: Int, val m: Int, val o: Int, val h: Int, val r: In
 /** A place on the widget that does something when tapped. */
 class Hot(val box: RectF, val action: String, val label: String)
 
-/** Text the home screen keeps up to date by itself, with no work from this app. */
-class Ticking(val x: Float, val y: Float, val size: Float, val dots: Boolean, val f24: String, val f12: String, val align: Int, val muted: Boolean)
-
 const val NONE = -1; const val OFF = 0; const val MID = 1; const val ON = 2; const val HOT = 3
 
 /** Draws one widget in design units. [w] and [h] are the space available, never less than the design size. */
 class Face(private val c: Canvas, val w: Float, val h: Float, val t: Tone, private val font: Typeface, private val radius: Float) {
     val hots = mutableListOf<Hot>()
-    val ticking = mutableListOf<Ticking>()
     /** Texts that had to be shortened; the tests look at this. */
     val cut = mutableListOf<String>()
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)

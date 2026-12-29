@@ -100,7 +100,7 @@ class Store(private val c: Context) {
             ?.takeIf { it.toLocalDateTime().isBefore(now.plusDays(1)) }?.let { "Alarm " + it.format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(c)) "HH:mm" else "h:mm", Locale.ENGLISH)) }
         val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         return Data(
-            now = now, alarm = alarm, battery = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100), charging = bm.isCharging, discFace = discFace, torch = torch,
+            now = now, h24 = DateFormat.is24HourFormat(c), alarm = alarm, battery = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100), charging = bm.isCharging, discFace = discFace, torch = torch,
             ringer = when (am.ringerMode) { AudioManager.RINGER_MODE_SILENT -> 2; AudioManager.RINGER_MODE_VIBRATE -> 1; else -> 0 },
             volume = (am.getStreamVolume(AudioManager.STREAM_MUSIC) * 10f / max).roundToInt(),
             music = if (musicAllowed) MusicService.current(c) else null, musicAllowed = musicAllowed, event = if (calendarAllowed) nextEvent(now) else null, calendarAllowed = calendarAllowed,

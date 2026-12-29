@@ -65,16 +65,23 @@ object Timing {
     /** Redraws just after each half hour, when the day line moves. Never wakes a sleeping phone. */
     fun next(c: Context) {
         val half = 30 * 60_000L; val at = (System.currentTimeMillis() / half + 1) * half + 500
-        c.getSystemService(AlarmManager::class.java).setWindow(AlarmManager.RTC, at, 10 * 60_000L, tick(c))
+        c.getSystemService(AlarmManager::class.java).setWindow(AlarmManager.RTC, at, 10 * 60_000L, alarm(c, 1, "tick")); minute(c)
     }
-    fun stop(c: Context) { c.getSystemService(JobScheduler::class.java).cancelAll(); c.getSystemService(AlarmManager::class.java).cancel(tick(c)) }
+    /** The dot clocks change on the minute. This never wakes a sleeping phone; a missed one arrives as the screen comes on. */
+    fun minute(c: Context) {
+        val am = c.getSystemService(AlarmManager::class.java); val pi = alarm(c, 2, "minute")
+        if (W.EACH_MINUTE.all { Render.ids(c, it).isEmpty() }) { am.cancel(pi); return }
+        val at = (System.currentTimeMillis() / 60_000 + 1) * 60_000
+        if (am.canScheduleExactAlarms()) am.setExact(AlarmManager.RTC, at, pi) else am.set(AlarmManager.RTC, at, pi)
+    }
+    fun stop(c: Context) { c.getSystemService(JobScheduler::class.java).cancelAll(); c.getSystemService(AlarmManager::class.java).let { it.cancel(alarm(c, 1, "tick")); it.cancel(alarm(c, 2, "minute")) } }
     fun now(c: Context, s: Source) {
         val js = c.getSystemService(JobScheduler::class.java)
         fun job(fast: Boolean) = JobInfo.Builder(100 + s.ordinal, ComponentName(c, RefreshJob::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setExpedited(fast).setExtras(PersistableBundle().apply { putString("s", s.name) }).build()
         // Android allows only so many fast jobs a day; after that an ordinary one still gets there.
         if (js.schedule(job(true)) != JobScheduler.RESULT_SUCCESS) js.schedule(job(false))
     }
-    private fun tick(c: Context) = PendingIntent.getBroadcast(c, 1, Intent(c, TapReceiver::class.java).setAction("tick"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    private fun alarm(c: Context, code: Int, a: String) = PendingIntent.getBroadcast(c, code, Intent(c, TapReceiver::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 }
 
 class RefreshJob : JobService() {
@@ -89,7 +96,9 @@ class RefreshJob : JobService() {
 }
 
 class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return; val r = goAsync(); Store(c).torch = false; work.execute { try { if (Render.placed(c).isNotEmpty()) { Render.update(c); Timing.start(c) } } finally { r.finish() } } }
+    override fun onReceive(c: Context, i: Intent) { val started = i.action == Intent.ACTION_BOOT_COMPLETED || i.action == Intent.ACTION_MY_PACKAGE_REPLACED
+        if (!started && i.action != Intent.ACTION_TIME_CHANGED && i.action != Intent.ACTION_TIMEZONE_CHANGED) return
+        val r = goAsync(); if (started) Store(c).torch = false; work.execute { try { if (Render.placed(c).isNotEmpty()) { Render.update(c); Timing.start(c) } } finally { r.finish() } } }
 }
 
 class TapReceiver : BroadcastReceiver() {
@@ -98,6 +107,7 @@ class TapReceiver : BroadcastReceiver() {
     private fun act(c: Context, a: String) {
         val s = Store(c); val arg = a.substringAfter(':', "")
         when (a.substringBefore(':')) {
+            "minute" -> { Timing.minute(c); Render.update(c, W.EACH_MINUTE) }
             "tick" -> { Render.update(c, W.TIMED); Timing.next(c) }
             "disc" -> { s.discFace = (s.discFace + 1) % 3; Render.update(c, listOf(W.DISC)) }
             "water" -> { s.water += arg.toInt(); Render.update(c, listOf(W.WATER)) }

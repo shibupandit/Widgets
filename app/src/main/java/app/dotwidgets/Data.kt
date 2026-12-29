@@ -5,7 +5,7 @@ import java.time.LocalDateTime
 
 /** Everything a widget can show. Null means "no reading yet", never a made-up value. */
 data class Data(
-    val now: LocalDateTime,
+    val now: LocalDateTime, val h24: Boolean = true,
     val alarm: String? = null,
     val battery: Int = 0,
     val charging: Boolean = false,

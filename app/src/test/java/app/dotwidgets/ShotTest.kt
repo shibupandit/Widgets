@@ -42,7 +42,6 @@ class ShotTest {
                 val f = s.face; val at = "${w.name} $state $size"
                 if (f.hots.isEmpty()) bad += "$at: nothing to tap"
                 if (f.hots.size > 4) bad += "$at: too many taps"
-                if (f.ticking.count { it.dots } > 2 || f.ticking.count { !it.dots } > 2) bad += "$at: too many clocks"
                 for (h in f.hots) { if (h.box.left < -1 || h.box.top < -1 || h.box.right > f.w + 1 || h.box.bottom > f.h + 1) bad += "$at: '${h.label}' outside"; if (h.box.width() < 43 || h.box.height() < 35) bad += "$at: '${h.label}' too small ${h.box}" }
                 for (a in f.hots) for (b in f.hots) if (a !== b && w !in listOf(W.WATER, W.ASK) && android.graphics.RectF(a.box).apply { inset(1f, 1f) }.intersect(b.box)) bad += "$at: '${a.label}' overlaps '${b.label}'"
                 if (state == "sample" && i < 2) f.cut.forEach { bad += "$at: text cut '$it'" }

@@ -57,6 +57,20 @@ class FlowTest {
         Timing.start(c); Timing.start(c); assertEquals(1, c.getSystemService(JobScheduler::class.java).allPendingJobs.count { it.id == 1 }); assertEquals(listOf(W.UPTIME), Render.placed(c))
     }
 
+    @Test fun dotClocksRedrawOnTheMinute() {
+        val am = shadowOf(c.getSystemService(android.app.AlarmManager::class.java)); org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        fun minute() = am.scheduledAlarms.filter { shadowOf(it.operation).savedIntent.action == "minute" }
+        place(W.UPTIME); Timing.start(c); assertEquals("no clock, no minute alarm", 0, minute().size)
+        place(W.TALL); Timing.start(c); val a = minute().single(); assertEquals(0L, a.triggerAtTime % 60_000); assertEquals("must not wake the phone", android.app.AlarmManager.RTC, a.type)
+        Timing.stop(c); assertEquals(0, minute().size)
+    }
+
+    /** Android ignores an app's own fonts in widgets, so all text has to be part of the drawing. */
+    @Test fun widgetsHoldNoTextViews() {
+        fun all(x: View): List<View> = listOf(x) + if (x is ViewGroup) (0 until x.childCount).flatMap { all(x.getChildAt(it)) } else emptyList()
+        for (l in listOf(R.layout.widget, R.layout.widget_analog)) assertTrue(all(android.view.LayoutInflater.from(c).inflate(l, null)).none { it is TextView })
+    }
+
     @Test fun troubleIsHonest() {
         assertEquals(Trouble.SETUP, s.trouble(Source.UPTIME)); s.put("site", "https://www.shop.example"); assertEquals(Trouble.WAITING, s.trouble(Source.UPTIME)); assertEquals("shop.example", s.host)
         s.save(Source.UPTIME, Parse.addCheck(null, LocalDate.now(), true)); assertEquals(null, s.trouble(Source.UPTIME)); s.fail(Source.UPTIME, Trouble.OFFLINE)

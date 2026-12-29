@@ -61,6 +61,7 @@ enum class W(val title: String, val cols: Int, val rows: Int, val group: String,
     companion object {
         val ROUND = setOf(ANALOG, DISC, TORCH, RINGER, SPEED, TALK, ORB)
         /** Widgets that change with the time of day, not with a download. */
+        val EACH_MINUTE = listOf(CLOCK, TALL)
         val TIMED = listOf(CLOCK, TALL, ANALOG, DISC, EVENT, YEAR, MONTH, WATER, HABIT, UPTIME, DOMAIN, VOLUME, RINGER)
     }
 }
@@ -72,25 +73,27 @@ private fun plural(n: Int, one: String, many: String = one + "s") = "$n ${if (n 
 
 // ---------------------------------------------------------------- time
 
+/** The time as text; the second pattern is for phones set to the 12-hour clock. */
+private fun Data.time(f24: String, f12: String = f24) = now.format(java.time.format.DateTimeFormatter.ofPattern(if (h24) f24 else f12, java.util.Locale.ENGLISH))
+
+/** Drawn as dots each minute: Android ignores an app's own fonts inside widgets, so a TextClock cannot show them. */
 private fun Face.clock(d: Data) {
     card()
     val i = d.now.hour * 2 + d.now.minute / 30
-    ticking += Ticking(PAD, PAD, 63f, true, "HH:mm", "h:mm", 0, false)
-    ticking += Ticking(right, PAD, 15f, false, "EEE d MMM", "EEE d MMM", 2, false)
+    num(d.time("HH:mm", "h:mm"), PAD, PAD, pitch = 9f)
+    text(d.time("EEE d MMM"), right, PAD, align = 2)
     d.alarm?.let { small(it, right, PAD + 20, 2, 110f) }
     wide(49, 1, bottom - 26) { c, _ -> if (c < i) ON else if (c == i) HOT else OFF }
     spread(listOf("00", "06", "12", "18", "24"))
-    whole("open:clock", "Clock, " + d.now.format(DAY))
+    whole("open:clock", d.time("HH:mm", "h:mm a") + ", " + d.now.format(DAY))
 }
 
 private fun Face.tall(d: Data) {
     card()
     val x = (w - 66) / 2; val gap = (h - 2 * PAD - 122) / 2
-    ticking += Ticking(x, PAD, 42f, true, "HH", "hh", 0, false)
-    ticking += Ticking(x, PAD + 42 + gap, 42f, true, "mm", "mm", 0, false)
-    ticking += Ticking(w / 2, bottom - 38, 15f, false, "EEE", "EEE", 1, false)
-    ticking += Ticking(w / 2, bottom - 18, 13f, false, "d MMM", "d MMM", 1, true)
-    whole("open:clock", "Clock, " + d.now.format(DAY))
+    num(d.time("HH", "hh"), x, PAD); num(d.time("mm"), x, PAD + 42 + gap)
+    text(d.time("EEE"), w / 2, bottom - 38, align = 1); small(d.time("d MMM"), w / 2, bottom - 18, 1)
+    whole("open:clock", d.time("HH:mm", "h:mm a") + ", " + d.now.format(DAY))
 }
 
 /** The face only. The hands are drawn by [hand] and turned by the home screen's own clock. */
